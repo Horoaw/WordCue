@@ -6,11 +6,11 @@
 
 | 版本 | 油猴脚本 | Chrome / Edge 扩展 | 适用场景 |
 | --- | --- | --- | --- |
-| Lite 轻量版 | [约 32 KB](dist/WordCue-Lite.user.js) | [ZIP 约 21 KB](dist/WordCue-Lite-Chrome-Edge.zip) | 按需查在线词典，免注册、免填密钥 |
-| 离线版 | [约 2 MB](dist/WordCue.user.js) | [ZIP 约 1.6 MB](dist/WordCue-Chrome-Edge.zip) | 网络不稳定或希望优先离线查词，内置约 5 万个英汉词条 |
+| Lite 轻量版 | [安装轻量版 · 32 KB](https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue-Lite.user.js) | [ZIP 约 21 KB](dist/WordCue-Lite-Chrome-Edge.zip) | 按需查在线词典，免注册、免填密钥 |
+| 离线版 | [安装离线版 · 2 MB](https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue.user.js) | [ZIP 约 1.6 MB](dist/WordCue-Chrome-Edge.zip) | 网络不稳定或希望优先离线查词，内置约 5 万个英汉词条 |
 
 - **Chrome / Edge**　打开 `chrome://extensions` 或 `edge://extensions`，开启开发者模式，选择「加载已解压的扩展程序」。直接选 `dist/WordCue-Lite` 或 `dist/WordCue`，也可以解压对应 ZIP 后选择包含 manifest.json 的目录。加载后请保留该目录。
-- **油猴**　安装 [Tampermonkey](https://www.tampermonkey.net/)，打开管理面板 → 实用工具 → 从文件导入，选择对应的 `.user.js` 并安装。也可用文本编辑器打开脚本，将全文粘贴到新建脚本并保存。按浏览器提示开启「允许用户脚本」。
+- **油猴**　先安装 [Tampermonkey](https://www.tampermonkey.net/)，按浏览器提示开启「允许用户脚本」。点击上表中的脚本链接，在油猴确认页点击「安装」。如果只看到源码，可将文件保存为 `.user.js`，再打开油猴管理面板 → 实用工具 → 从文件导入。
 - 安装后刷新已打开的 YouTube 标签页。若切换版本，先在生词本备份 JSON，再停用旧版并导入备份。
 
 ## 用原句学词
