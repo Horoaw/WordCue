@@ -1,0 +1,58 @@
+# WordCue · 字幕生词本
+
+看 YouTube 英文视频时，在原字幕上点词。可以先用浏览器打开 [体验与安装](dist/体验与安装.html)，里面有四句可点击的示例字幕。示例使用离线词库，展示的是本地交互，未连接 YouTube。
+
+## 只装一个版本
+
+| 版本 | 油猴脚本 | Chrome / Edge 扩展 | 适用场景 |
+| --- | --- | --- | --- |
+| Lite 轻量版 | [约 32 KB](dist/WordCue-Lite.user.js) | [ZIP 约 21 KB](dist/WordCue-Lite-Chrome-Edge.zip) | 按需查在线词典，免注册、免填密钥 |
+| 离线版 | [约 2 MB](dist/WordCue.user.js) | [ZIP 约 1.6 MB](dist/WordCue-Chrome-Edge.zip) | 网络不稳定或希望优先离线查词，内置约 5 万个英汉词条 |
+
+- **Chrome / Edge**　打开 `chrome://extensions` 或 `edge://extensions`，开启开发者模式，选择「加载已解压的扩展程序」。直接选 `dist/WordCue-Lite` 或 `dist/WordCue`，也可以解压对应 ZIP 后选择包含 manifest.json 的目录。加载后请保留该目录。
+- **油猴**　安装 [Tampermonkey](https://www.tampermonkey.net/)，打开管理面板 → 实用工具 → 从文件导入，选择对应的 `.user.js` 并安装。也可用文本编辑器打开脚本，将全文粘贴到新建脚本并保存。按浏览器提示开启「允许用户脚本」。
+- 安装后刷新已打开的 YouTube 标签页。若切换版本，先在生词本备份 JSON，再停用旧版并导入备份。
+
+## 用原句学词
+
+1. 在桌面浏览器打开 YouTube，开启 CC，选择英文字幕。鼠标移到词上会出现下划线。按住 Alt 可暂时跳过点词事件，方便操作原播放器。
+2. 点击单词会暂停播放。按词性选「＋ 收藏」，同时存下字幕片段、视频标题和时间。离线版可显示多个词形，有些变形会显示原形。多义词请根据语境选词性，每个单词的每种词性保存一张卡片。未收录的词可手动添加。
+3. 可点「听发音」调用系统语音，点「英文详解」或打开牛津、剑桥、有道核对。Esc 关闭面板，若由插件暂停则恢复播放。
+4. 点击右下角「生词本」或按 Alt + W。支持按单词、字幕、释义搜索，按词性筛选。展开词条即可编辑、删除、回看。回看从记录时间前 3 秒开始，在其他视频上会打开新标签页。
+5. 新词立即可复习。先看挖空原句，再揭晓答案。选择「忘了」会在 10 分钟后到期并重置阶段，连续选择「记得」按 1、3、7、14、30、60 天安排，下次打开生词本时刷新到期数。
+6. CSV 适合表格查看。JSON 备份保留复习进度，导入时按单词和词性跳过已有项。文件包含视频标题与字幕片段，分享前请检查。
+
+## 数据和限制
+
+- 油猴使用脚本管理器的 GM 存储，扩展使用 chrome.storage.local，体验页使用浏览器 localStorage。三者之间不会自动同步。清除数据、卸载前请先导出 JSON。
+- 轻量版使用 [Open Dictionary API](https://opendictionary.dev/docs/) 读取英文词条的中文译词。部分单词没有中文或词性标注，这时尝试 [Free Dictionary API](https://dictionaryapi.dev/) 英文释义。查询结果最多在当前页面内存中保留 100 个，刷新后清空。词典请求只传所选词或对应原形，不带整句、生词本和视频链接。第三方服务会收到常规网络请求信息。
+- 离线版使用 [ECDICT](https://github.com/skywind3000/ECDICT) 子集，附 [MIT 许可](data/LICENSE-ECDICT)。离线查询不调用词典网络接口。两版主动选择「英文详解」会访问 Free Dictionary API，词典外链会在新标签打开，系统朗读是否联网取决于所选语音服务。
+- 在线内容取自 [Wiktionary](https://en.wiktionary.org/) 贡献者，遵循 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。Open Dictionary 通过 Wiktextract 和 kaikki.org 提供数据。插件按词性筛选、合并及截短释义。可通过词卡的来源链接核对原条目，转载相应内容时请保留署名和相同许可。
+- 牛津按钮打开 Oxford Learner’s Dictionaries。未接入需要 App ID 和 App Key 的 [Oxford Dictionaries API](https://developer.oxforddictionaries.com/documentation/getting_started)。
+- 需要网页播放器显示可读取的字幕文本。也支持部分 YouTube 文字稿布局。画面中烧录的字幕、没有 CC 的视频、浏览器原生视频全屏和 YouTube 手机 App 不保证可用。视频字幕取当前可见片段，时间是点击时的播放进度或文字稿行时间。词典按词形返回候选义项，不会自动判断上下文。
+
+## 开发
+
+发行文件已构建，使用时无需安装开发工具。构建需 Python 3.10+ 和 Pillow。在项目目录执行以下命令。
+
+```sh
+python3 -B build.py --lite
+# 需要重建离线版和体验页时，下载 ECDICT 原始 CSV
+curl -fL https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv -o data/ecdict.csv
+python3 -B build.py
+```
+
+本次构建的 CSV SHA-256 为 `d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc`。上游 master 可能会变化。
+
+浏览器测试需 Node.js、Playwright、Chrome 及 Playwright 的 Chromium 测试版。可通过 CHROME 环境变量覆盖浏览器路径。
+
+```sh
+node tests/browser.cjs
+node tests/browser.cjs --lite
+node tests/browser.cjs --ext
+node tests/browser.cjs --ext --lite
+node tests/browser.cjs --ext --lite --live --transcript
+node tests/browser.cjs --ext --live
+```
+
+前两项用模拟 GM 接口测试脚本。扩展测试加载真实解压目录，默认使用模拟字幕页面。轻量扩展测试会查询公开词典。倒数第二项在真实 YouTube 文字稿中点词收藏并检查时间戳。最后一项需 YouTube 可播放且字幕可用。

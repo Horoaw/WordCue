@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WordCue · 字幕生词本 — 体验与安装</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7ef;color:#163934;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1160px,90vw);margin:auto}
+header,nav,.brand,.steps,footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{height:92px;border-bottom:1px solid #cedbd1}
+.brand{font:700 24px Arial;letter-spacing:-1px;gap:10px}
+.brand svg{width:39px;height:39px}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+nav a:hover,footer a:hover{text-decoration:underline}
+button{border:none;background:none}
+nav button{border:1px solid #a8bdb2;border-radius:22px;padding:7px 17px}
+nav button:hover{background:#e8f1e6}
+nav{gap:24px;font-size:14px;font-weight:550}
+.hero{display:grid;grid-template-columns:1fr 1.97fr;align-items:center;gap:5%;margin:68px 0 55px}
+h1{font-size:clamp(38px,3.6vw,56px);letter-spacing:-.05em;line-height:1.28;margin:18px 0 22px}
+p{margin:0;color:#536962}
+small{color:#377368;font:bold 12px Arial,sans-serif;letter-spacing:2px}
+.action{display:inline-flex;background:#145c50;color:white;border-radius:30px;align-items:center;gap:22px;padding:13px 23px;margin-top:26px;font-weight:550}
+.action:hover{background:#103b34}
+.player{border-radius:24px;overflow:hidden;position:relative;box-shadow:0 18px 28px -18px #30493e69;background:#173f40;color:white}
+.scene{display:block;width:100%;aspect-ratio:1.78}
+.caption-window{position:absolute;bottom:23%;text-align:center;width:100%;padding:0 6%;font:500 clamp(17px,2vw,29px)/1.6 Arial}
+.ytp-caption-segment{padding:.12em .24em;border-radius:5px;background:#0b1e21c9;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+em{font-style:normal;color:#ffd190;border-bottom:2px solid}
+.steps{position:absolute;inset:auto 4% 4%;justify-content:flex-start;gap:12px}
+.steps button{color:white;border:1px solid #ffffff70;border-radius:50%;width:35px;height:35px;display:grid;place-items:center;font-size:19px;line-height:1}
+.steps button:hover{background:#ffffff35}
+.steps span{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.track{height:3px;flex:1;background:#ffffff40;border-radius:4px}
+#progress{height:100%;width:25%;background:#a6ecc6;border-radius:4px}
+.flag{position:absolute;left:4%;top:7%;font-size:12px;font-weight:bold;padding:4px 11px;border-radius:16px;color:#fff;background:#1639349c}
+h2{font-size:25px;margin:0 0 20px;letter-spacing:-.6px}
+.install{border-top:1px solid #cedbd1;padding:32px 0 42px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+article{padding:26px 28px;background:#fffefa;border:1px solid #dfe4d7;border-radius:18px}
+h3{margin:0 0 12px;font-size:19px}
+article a{color:#176356;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+article p,footer{font-size:14px;line-height:1.9}
+code{background:#edf2eb;border-radius:4px;padding:2px 4px}
+footer{padding:18px 0 65px;color:#5b6d65;flex-wrap:wrap}
+@media(max-width:880px){.hero{grid-template-columns:1fr;margin:30px 0;gap:25px}.options{grid-template-columns:1fr}h1 br{display:none}h1{font-size:32px}header{height:75px}.brand{font-size:19px}.brand svg{width:30px}nav{gap:10px;font-size:13px}nav button{padding:6px 10px}.scene{aspect-ratio:1.45;object-fit:cover}.caption-window{font-size:clamp(16px,4vw,25px);bottom:25%}.steps{gap:8px}.steps button{width:30px;height:30px}.player{border-radius:17px}.action{display:none}}
+@media(max-width:480px){h1{font-size:clamp(22px,6.6vw,30px)}}
+</style>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#143c39"/><path d="M8 17v6m6-10v14m6-18v22m6-17v12" stroke="#a2f4ce" stroke-width="3.5" stroke-linecap="round"/><path d="M32 18v4" stroke="#ffbd73" stroke-width="3.5" stroke-linecap="round"/></svg>WordCue</div>
+<nav><a href="#install">安装指南</a><button id="demo-book">生词本 ↗</button></nav>
+</header>
+<section class="hero">
+<div>
+<small>YOUTUBE &nbsp; / &nbsp; 字幕学英语</small>
+<h1>点一下字幕，<br>记住一个词。</h1>
+<p>试着点选字幕里的 <b id="suggestion">horizon</b>，把释义和原句一起存进生词本。复习时，看看你能不能把这个词填回来。</p>
+<a class="action" href="#install">安装到浏览器 <span>↓</span></a>
+</div>
+<div class="player">
+<svg class="scene" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-label="晨光下的群山与湖泊">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#80bbb9"/><stop offset=".36" stop-color="#f5ddad"/><stop offset=".61" stop-color="#ffae69"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#f9d995"/><stop offset=".25" stop-color="#88bdb0"/><stop offset="1" stop-color="#16494c"/></linearGradient>
+<linearGradient id="front" x2="0" y2="1"><stop stop-color="#144349"/><stop offset="1" stop-color="#092629"/></linearGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" stitchTiles="stitch"/></filter>
+<path id="pine" d="M0 0l-7 20 3-2 -9 19 6-3 -10 20 9-4 -12 21 18-4v11h4V67l18 4 -12-21 9 4 -10-20 6 3 -9-19 3 2Z"/>
+<g id="grove"><use href="#pine" transform="translate(0 10) scale(.85)"/><use href="#pine" x="20"/><use href="#pine" transform="translate(36 18) scale(.75)"/><use href="#pine" transform="translate(52 8) scale(.85)"/></g>
+</defs>
+<rect width="800" height="450" fill="url(#sky)"/>
+<circle cx="504" cy="144" r="70" fill="#ffeaa9" opacity=".25"/>
+<circle cx="504" cy="144" r="53" fill="#fff5c3"/>
+<path fill="#fff1c9" opacity=".65" d="M0 98Q110 88 131 100Q186 94 244 108H0ZM338 147Q402 135 451 144L542 148ZM542 91Q605 79 644 84L745 93Z"/>
+<path fill="#d39b70" d="M0 206L157 96 187 119 211 111 318 184 385 140 471 198 512 185 557 189 674 112 800 162V274H0Z"/>
+<path fill="#b47d5e" d="M298 214L384 140 367 173 375 172 350 205ZM514 222L675 112 634 175 640 180 573 229Z"/>
+<path fill="#71988d" d="M0 125L94 161 151 135 224 175 276 186 355 221 391 213 453 238 552 202 598 198 724 136 800 107V284H0Z"/>
+<path fill="#3e7675" d="M0 143L82 182 129 196 158 191 197 208 262 216 348 245 434 260 511 247 629 232 711 188 800 165V289H0Z"/>
+<path fill="url(#water)" d="M0 269H800V450H0Z"/>
+<path fill="#ffe3a3" d="M439 277h133l-65 4 57 4 -121 2 91 5 -109 2 53 3 -37 6 85-3 -53 9 90 3 -142 9 24-9 -52 1 66-8 -47-9 41-3 -68-10Z"/>
+<path fill="#225657" d="M0 165L153 212 198 251 351 279 0 299ZM800 174L646 232 560 258 532 269 800 278Z"/>
+<g fill="#225657">
+<use href="#grove" transform="translate(150 203) scale(.65)"/><use href="#grove" transform="translate(191 226) scale(.45)"/><use href="#grove" transform="translate(223 239) scale(.32)"/><use href="#grove" transform="translate(599 221) scale(.46)"/><use href="#grove" transform="translate(630 175) scale(.94)"/>
+</g>
+<path d="M285 92q10-3 19 7 5-12 17-15M337 74q8-2 13 5 4-8 12-10M312 119q7-1 12 4 4-7 12-8" stroke="#2b4f48" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g fill="url(#front)">
+<use href="#grove" transform="translate(0 107) scale(2.7)"/><use href="#grove" transform="translate(116 211) scale(1.8)"/>
+<use href="#grove" transform="translate(653 174) scale(2.4)"/><use href="#grove" transform="translate(752 52) scale(3.8)"/>
+<path d="M0 242Q88 289 205 321T394 391Q542 365 611 318T800 248V450H0Z"/>
+</g>
+<rect width="800" height="450" filter="url(#grain)" opacity=".09"/>
+</svg>
+<div class="flag">互动字幕 · 点击任意单词</div>
+<div class="caption-window"><span class="ytp-caption-segment"></span></div>
+<div class="steps"><button aria-label="上一句" id="prev">←</button><button aria-label="下一句" id="next">→</button><div class="track"><div id="progress"></div></div><span id="count"></span></div>
+</div>
+</section>
+<section class="install" id="install">
+<h2>选一种方式安装</h2>
+<p style="margin-bottom:18px">推荐轻量版，点词时向公开词典发送单词。需要离线英汉释义，可选离线版。只需安装一个版本。</p>
+<div class="options">
+<article><h3>Chrome / Edge 扩展</h3>
+<p><a href="./WordCue-Lite-Chrome-Edge.zip" download>轻量版 ZIP</a>　<a href="./WordCue-Chrome-Edge.zip" download>离线版 ZIP</a></p>
+<p>解压扩展包，在地址栏打开 <code>chrome://extensions</code> 或 <code>edge://extensions</code>，开启开发者模式，点击「加载已解压的扩展程序」，选择含有 manifest.json 的文件夹。</p></article>
+<article><h3>油猴脚本</h3>
+<p><a href="./WordCue-Lite.user.js" download>轻量版脚本</a>　<a href="./WordCue.user.js" download>离线版脚本</a></p>
+<p>先安装 <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a>，再下载脚本。在油猴管理面板的「实用工具」中从文件导入脚本并安装。按浏览器提示允许用户脚本运行。</p></article>
+</div>
+<p style="margin-top:20px">刷新 YouTube 视频页，开启 CC 英文字幕。点击字幕查词，按 Esc 关闭，用 Alt + W 打开生词本。</p>
+</section>
+<footer>体验页、扩展和脚本各自保存在本地，可用 JSON 备份迁移。<a href="https://github.com/skywind3000/ECDICT">离线词库 · ECDICT ↗</a></footer>
+</main>
+<script>
+const examples=[
+ ['The sun rises above the ','horizon','.'],
+ ['Every ','journey',' begins with a single step.'],
+ ['We kept ','exploring',' the hidden valley.'],
+ ['Stay ','curious',' about the world.']
+];
+let index=0;
+function show(n) {
+ index=(n+examples.length)%examples.length;
+ const [before,word,after]=examples[index];
+ const focus=document.createElement('em'); focus.textContent=word;
+ document.querySelector('.ytp-caption-segment').replaceChildren(before,focus,after);
+ document.querySelector('#suggestion').textContent=word;
+ document.querySelector('#progress').style.width=(index+1)*25+'%';
+ document.querySelector('#count').textContent='0'+(index+1)+' / 04';
+}
+document.querySelector('#prev').onclick=()=>show(index-1);
+document.querySelector('#next').onclick=()=>show(index+1);
+show(0);
+</script>
+<script>/*__APP__*/</script>
+</html>
