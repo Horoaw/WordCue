@@ -14,6 +14,16 @@ groups = dict(n='n', v='v vt vi aux modal', adj='a adj', adv='ad adv',
 labels = {key: pos for pos, keys in groups.items() for key in keys.split()}
 
 def dictionary():
+    # Rebuild the app without downloading the large source CSV for code-only changes.
+    if not (ROOT/'data/ecdict.csv').exists():
+        prior = read('dist/WordCue.user.js').split(', PACK = ', 1)[1]
+        packed, _ = json.JSONDecoder().raw_decode(prior)
+        if not isinstance(packed, dict) or sorted(packed) != list('abcdefghijklmnopqrstuvwxyz'):
+            raise ValueError('Missing dictionary. Supply data/ecdict.csv or use --lite.')
+        for chunk in packed.values():
+            json.loads(gzip.decompress(base64.b64decode(chunk, validate=True)))
+        print('Reusing bundled ECDICT data')
+        return dump(packed)
     words, forms = {}, {}
     with (ROOT/'data/ecdict.csv').open(encoding='utf-8-sig', newline='') as f:
         for row in csv.DictReader(f):
@@ -76,8 +86,7 @@ def build(lite):
     notice = '/* Wiktionary via Open Dictionary API, CC BY-SA 4.0 */\n'
     if lite:
         manifest['name'] = manifest['name'].replace('WordCue','WordCue Lite')
-        manifest['host_permissions'].append('https://api.opendictionary.dev/*')
-        header = header.replace('WordCue ·','WordCue Lite ·').replace('// @run-at','// @connect      api.opendictionary.dev\n// @run-at')
+        header = header.replace('WordCue ·','WordCue Lite ·')
     else:
         notice += "/* ECDICT subset https://github.com/skywind3000/ECDICT\n"+license_text+"*/\n"
         (folder/'LICENSE-ECDICT.txt').write_text(license_text)

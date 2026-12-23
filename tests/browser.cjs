@@ -38,6 +38,8 @@ async function demo(page) {
   await page.screenshot({path:__dirname+'/demo.png'});
   await page.locator('em').click();
   await r.getByText(/地平线/).waitFor();
+  assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('wordcue.1.')).length),0);
+  await r.getByLabel('助记',{exact:true}).fill('海天相接');
   await r.locator('.save').first().click();
   await r.locator('.saved').waitFor();
   await page.screenshot({path:__dirname+'/popup.png'});
@@ -45,22 +47,54 @@ async function demo(page) {
   await page.reload();
   await r.locator('.dock').click();
   await r.getByText('1 个生词').waitFor();
-  const backup=page.waitForEvent('download');
-  await r.getByText('备份 JSON').click();
-  const file=await (await backup).path();
-  assert.equal(JSON.parse(fs.readFileSync(file)).cards[0].word,'horizon');
   await r.getByText('复习 1').click();
   assert.match(await r.locator('.example').innerText(),/_____/);
+  assert.equal(await r.locator('.note').count(),0);
   await r.getByText('查看答案').click();
+  await r.getByText('助记 · 海天相接').waitFor();
   await r.getByText('记得 · 1 天').click();
   await r.getByText('返回生词本').click();
   await r.getByText('暂无到期词条').waitFor();
+  const backup=page.waitForEvent('download');
+  await r.getByText('备份 JSON').click();
+  const file=await (await backup).path();
+  const card=JSON.parse(fs.readFileSync(file)).cards[0];
+  assert.equal(card.word,'horizon');
+  assert.equal(card.note,'海天相接');
+  assert.equal(card.lang,'zh');
+  assert.equal(card.pos,'n');
+  assert.match(card.meaning,/地平线/);
+  assert.equal(card.stage,1);
   await r.locator('.card summary').click();
   await r.getByText('删除',{exact:true}).click();
   await r.getByText('确认删除').click();
   await r.getByText('0 个生词').waitFor();
   await r.locator('input[type=file]').setInputFiles(file);
   await r.getByText('1 个生词').waitFor();
+  await r.locator('.card summary').click();
+  await r.getByText('助记 · 海天相接').waitFor();
+  await r.getByText('编辑',{exact:true}).click();
+  await r.locator('.memo').fill('远方的海岸');
+  await r.getByText('保存',{exact:true}).click();
+  await r.locator('.editor').waitFor({state:'detached'});
+  await r.locator('.card summary').click();
+  await r.getByText('助记 · 远方的海岸').waitFor();
+  await r.getByText('暂无到期词条').waitFor();
+  await r.getByText('＋ 添加生词').click();
+  await r.locator('.new-word input').fill('watch');
+  await r.locator('.new-word input').press('Enter');
+  await r.locator('.definition').filter({hasText:'手表'}).locator('.save').click();
+  await r.locator('.saved').first().waitFor();
+  await r.locator('.memo').fill('戴在手腕上');
+  await r.getByText('追加助记',{exact:true}).click();
+  await r.getByText('✓ 已存',{exact:true}).waitFor();
+  await r.locator('.top').getByText('生词本',{exact:true}).click();
+  await r.getByText('2 个生词').waitFor();
+  const csv=page.waitForEvent('download');
+  await r.getByText('导出 CSV').click();
+  const exported=fs.readFileSync(await (await csv).path(),'utf8');
+  assert.match(exported,/戴在手腕上/);
+  assert.match(exported,/简体中文/);
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:390,height:820});
   await page.locator('#next').click();
@@ -86,6 +120,7 @@ async function flows(page,userscript) {
         const word=q.url.split('/').pop();
         if(q.url.includes('translations')) return q.onload({response:{translations:[
           {languageCode:'cmn',partOfSpeech:'verb',translation:word==='run'?'跑':'觀看 /观看'},
+          {languageCode:'ja',partOfSpeech:'verb',translation:word==='run'?'走る':'見る'},
           {languageCode:'cmn',partOfSpeech:'noun',translation:'手錶 /手表'}
         ]}});
         q.onload({response:[{word:'run',meanings:[{partOfSpeech:'verb',definitions:[{definition:'To move quickly.'}]}]}]});
@@ -116,15 +151,43 @@ async function flows(page,userscript) {
   await page.keyboard.press('Alt+w');
   await page.keyboard.press('Alt+w');
   await r.getByText('3 个生词').waitFor();
-  await r.locator('select').selectOption('n');
+  await r.getByLabel('词性',{exact:true}).selectOption('n');
   assert.equal(await r.locator('.card').count(),1);
   await r.locator('.card summary').click();
   await r.getByText(/1:23.*回看/).click();
   assert.ok(Math.abs(await page.locator('video').evaluate(v=>v.currentTime)-80)<1);
+  await page.locator('.segment-text').click();
+  await r.locator('.memo').fill('看时间');
+  await r.locator('.target').selectOption('ja');
+  await r.locator('.definition').filter({hasText:'动词'}).first().locator('.save').waitFor({timeout:18000});
+  assert.equal(await r.locator('.memo').inputValue(),'看时间');
+  assert.match(await r.locator('.defs').innerText(),/[ぁ-んァ-ン]/);
+  await r.locator('.definition').filter({hasText:'动词'}).first().locator('.save').click();
+  await r.locator('.saved').first().waitFor();
+  await r.locator('.top').getByText('生词本',{exact:true}).click();
+  await r.getByText('4 个生词').waitFor();
+  assert.equal(await r.locator('.target').inputValue(),'ja');
+  await r.locator('input[type=search]').fill('看时间');
+  assert.equal(await r.locator('.card').count(),1);
+  await r.locator('.card summary').click();
+  await r.getByText('助记 · 看时间').waitFor();
+  await page.keyboard.press('Escape');
+  if(userscript) {
+    await page.locator('.segment-text').click();
+    await r.getByText('見る',{exact:true}).waitFor();
+    await r.locator('.target').selectOption('fr');
+    await r.getByText(/未查到法语译词/).waitFor();
+    await r.locator('.target').selectOption('zh-Hant');
+    await r.getByText('手錶',{exact:true}).waitFor();
+    await r.locator('.target').selectOption('zh');
+    await r.locator('.definition').filter({hasText:'手表'}).locator('.saved').waitFor();
+    await page.keyboard.press('Escape');
+  }
   if(!userscript) {
     await page.reload();
     await r.locator('.dock').click();
-    await r.getByText('3 个生词').waitFor();
+    await r.getByText('4 个生词').waitFor();
+    assert.equal(await r.locator('.target').inputValue(),'ja');
     await page.keyboard.press('Escape');
   }
   await page.evaluate(()=>{ history.pushState({},'','/'); document.dispatchEvent(new Event('yt-navigate-finish')); });

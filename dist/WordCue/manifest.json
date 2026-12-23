@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WordCue · 字幕生词本",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "点击 YouTube 英文字幕查词，按词性收藏并用视频原句复习。",
   "icons": {
     "16": "16.png",
@@ -12,7 +12,8 @@
     "storage"
   ],
   "host_permissions": [
-    "https://api.dictionaryapi.dev/*"
+    "https://api.dictionaryapi.dev/*",
+    "https://api.opendictionary.dev/*"
   ],
   "background": {
     "service_worker": "background.js"

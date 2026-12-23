@@ -48,6 +48,13 @@ mark{background:#ffdda0;color:#402900;border-radius:4px;padding:1px 2px;font-wei
 .foot{border-top:1px solid #e8ece7;padding-top:13px;flex-wrap:wrap;gap:10px}
 .hint{padding:20px;background:#f3f6f1;color:#536b65;border-radius:10px}
 .editor{display:grid;gap:10px;padding:8px 0}
+.language{color:#49665e;font-size:13px;flex-wrap:wrap}
+.language select{font-weight:600;color:#125348;padding:6px 9px}
+.note{white-space:pre-wrap;background:#fff3d9;color:#715120;padding:9px 12px;border-radius:9px;margin:8px 0}
+.memo{font-size:13px;border-style:dashed;resize:vertical;min-height:40px;height:40px;line-height:20px}
+.memo:focus,.memo:not(:placeholder-shown){height:68px}
+.meaning[dir=rtl],.definition [dir=rtl]{text-align:right}
+.lang-tag{font-size:11px;font-weight:500;color:#51796e;margin-left:8px}
 .group{margin-bottom:12px}
 .group>summary{color:#176553;font-weight:bold;background:#edf6ef;border-radius:9px;padding:7px 10px}
 .card{border-bottom:1px solid #e7eee9;padding:11px 3px}

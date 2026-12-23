@@ -85,6 +85,7 @@ function posSelect(initial,all=false) {
   return control;
 }
 function example(card,hide=false) {
+  if(!card.line) return hide?div('example',card.word):span('','');
   const box=div('example');
   let last=0;
   for(const m of card.line.matchAll(tokenPattern)) {
@@ -96,7 +97,7 @@ function example(card,hide=false) {
   return box;
 }
 function replay(card) {
-  if(!card.video) return span('muted','示例字幕');
+  if(!card.video) return span('muted',card.line?'示例字幕':'手动查词');
   const label='▶  '+timeLabel(card.time)+'  回看';
   if(card.video!==videoId() || !media()) return anchor(label,videoURL(card));
   return button(label,()=>{
@@ -106,64 +107,129 @@ function replay(card) {
     v.play().catch(()=>notify('请手动开始播放'));
   },'link');
 }
-function editor(card,done,existing=false) {
+function targetControl(lang,refresh) {
+  const select=el('select','target');
+  select.setAttribute('aria-label','目标语言');
+  for(const [k,name] of Object.entries(languages)) select.add(new Option(name,k));
+  select.value=lang;
+  const pageAtStart=currentPage;
+  const status=span('muted','');
+  function update() {
+    status.textContent=(!lite && lang==='zh')?'离线英汉':'联网查词';
+  }
+  update();
+  select.onchange=async()=>{
+    select.disabled=true;
+    try {
+      await writePreferences({lang:select.value});
+      lang=select.value;
+      update();
+      if(currentPage===pageAtStart && refresh) await refresh();
+    } catch {
+      select.value=lang;
+      notify('语言设置未能保存，请重试');
+    } finally { select.disabled=false; }
+  };
+  return div('bar language',el('label','bar','目标语言',select),status);
+}
+function memo(value='') {
+  const field=el('textarea','memo');
+  field.placeholder='助记（选填） · 写下联想或记忆窍门';
+  field.setAttribute('aria-label','助记');
+  field.rows=1; field.maxLength=500; field.value=value;
+  return field;
+}
+function gloss(tag,cls,text) {
+  const node=el(tag,cls,text);
+  node.dir='auto';
+  return node;
+}
+function editor(card,done) {
   const box=div('editor');
   const word=el('input');
   word.value=card.word; word.maxLength=80; word.placeholder='单词或短语';
   const pos=posSelect(card.pos);
   const meaning=el('textarea');
   meaning.value=card.meaning; meaning.maxLength=1000; meaning.placeholder='写下这句话里的意思';
-  box.append(div('bar',word,pos),meaning,div('bar',button('取消',()=>box.remove()),button('保存',async ()=>{
+  const note=memo(card.note);
+  box.append(div('bar',word,pos),el('label','muted','释义 · '+languageName(card),meaning),
+    el('label','muted','助记（选填）',note),div('bar',button('取消',()=>box.remove()),button('保存',async ()=>{
     if(!word.value.trim()) return notify('请填写单词');
-    const edited={...card,word:word.value.trim(),meaning:meaning.value.trim(),pos:pos.value};
+    const edited={...card,note:note.value.trim(),word:word.value.trim(),meaning:meaning.value.trim(),pos:pos.value};
     if(edited.meaning!==card.meaning || edited.word!==card.word) edited.source='手动';
-    if(!existing || keyOf(edited)!==keyOf(card)) {
+    if(keyOf(edited)!==keyOf(card)) {
       if((await allCards()).some(c=>keyOf(c)===keyOf(edited))) return notify('该词性已收藏，可在生词本编辑');
     }
     await put(edited);
-    if(existing && keyOf(edited)!==keyOf(card)) await removeCard(card);
+    if(keyOf(edited)!==keyOf(card)) await removeCard(card);
     box.remove();
     await done();
   },'primary grow')));
   return box;
 }
-async function lookup(ctx) {
+async function lookup(ctx,draft='',forceOnline=false) {
   const body=page(lite?'在线查词':'查词',button('生词本',()=>library(),'link'));
   const word=normalize(ctx.form);
   const head=div('bar',el('h2','',ctx.form),voice(word));
   const defs=div('defs','正在查词…');
   const foot=div('foot');
-  const base={...ctx,word,pos:'other',meaning:'',source:'手动',phonetic:'',due:0,stage:0,created:Date.now()};
-  body.append(head,example(ctx),defs,foot);
+  const {lang}=await preferences();
+  if(currentPage!==body) return;
+  const base={...ctx,word,lang,due:0,stage:0,created:Date.now()};
+  const note=memo(draft);
+  body.append(head,targetControl(lang,()=>lookup(ctx,note.value)));
+  if(ctx.line) body.append(example(ctx));
+  body.append(note,defs,foot);
   let entries=[], saved=[];
-  try { entries=lite ? await lookupLite(word) : await localEntries(word); }
+  try { entries=await definitions(word,lang,forceOnline); }
   catch { notify('词库未能加载，可查看英文详解'); }
   saved=await allCards();
   if(currentPage!==body) return;
   function render() {
     defs.replaceChildren();
+    if(entries[0]?.lang==='en' && lang!=='en') {
+      defs.append(div('muted','未查到'+languages[lang]+'译词，以下为英文释义。'));
+    }
     let last='';
     for(const item of entries) {
       if(last!==item.word+item.source) {
-        defs.append(div('bar label',span('lemma',item.word),
+        defs.append(div('bar label',span('lemma',item.word),span('muted',languages[item.lang||lang]),
           span('phonetic',item.phonetic?'/'+item.phonetic+'/':''),div('grow'),
           item.source==='Wiktionary'?anchor('Wiktionary ↗','https://en.wiktionary.org/wiki/'+encodeURIComponent(item.word)):item.source));
         last=item.word+item.source;
       }
       const card={...base,...item};
-      const exists=saved.some(c=>keyOf(c)===keyOf(card));
-      const save=button(exists?'✓ 已存':'＋ 收藏',async ()=>{
-        if(exists) return library(item.word);
+      const exists=saved.find(c=>keyOf(c)===keyOf(card));
+      const save=button(exists?'✓ 已存':'＋ 添加',async ()=>{
+        if(exists) {
+          if(!note.value.trim()) return library(item.word);
+          const current=(await allCards()).find(c=>keyOf(c)===keyOf(card));
+          if(!current) return notify('词条已删除，请重新查词');
+          const combined=[current.note,note.value.trim()].filter(Boolean).join('\n');
+          if(combined.length>500) return notify('助记最多 500 字，可在生词本中编辑');
+          await put({...current,note:combined});
+          note.value=''; render(); return notify('已追加助记');
+        }
         if((await allCards()).some(c=>keyOf(c)===keyOf(card))) {
           saved=await allCards(); render(); return notify('该词性已收藏');
         }
+        card.note=note.value.trim();
         await put(card);
-        saved.push(card); render(); notify('已存入生词本 · '+POS[item.pos]);
+        if(currentPage!==body) return;
+        saved.push(card); note.value=''; render(); notify('已存入生词本 · '+POS[item.pos]);
       },exists?'saved':'save');
-      defs.append(div('definition',span('tag',POS[item.pos]),span('grow',item.meaning),save));
+      if(exists && note.value.trim()) save.textContent='追加助记';
+      defs.append(div('definition',span('tag',POS[item.pos]),gloss('span','grow',item.meaning),save));
     }
-    if(!entries.length) defs.append(div('hint',lite?'暂时没有查到释义，可打开下方词典或手动添加。':'离线词库未收录，可查英文详解或手动添加。'));
+    if(!entries.length) {
+      const offline=!lite && lang==='zh' && !forceOnline;
+      defs.append(div('hint',offline?'离线词库未收录。':'未查到释义，可切换目标语言或重试。',
+        button(offline?'联网查词':'重试',()=>lookup(ctx,note.value,true),'link')));
+    }
   }
+  note.oninput=()=>{
+    for(const b of defs.querySelectorAll('.saved')) b.textContent=note.value.trim()?'追加助记':'✓ 已存';
+  };
   render();
   const online=button('英文详解',async ()=>{
     online.disabled=true; online.textContent='查询中…';
@@ -177,26 +243,22 @@ async function lookup(ctx) {
       notify('未查到英文释义或网络不可用');
     }
   },'link','仅发送单词到 Free Dictionary API');
-  const manual=button('手动添加',()=>{
-    if(body.querySelector('.editor')) return;
-    const box=editor(base,async()=>{saved=await allCards(); render(); notify('已收藏');});
-    body.append(box); box.querySelector('input').focus();
-  },'link');
   const path=encodeURIComponent(entries[0]?.word||word);
   if(!entries.some(item=>item.source==='Free Dictionary API')) foot.append(online);
   foot.append(anchor('牛津 ↗','https://www.oxfordlearnersdictionaries.com/definition/english/'+path),
     anchor('剑桥 ↗','https://dictionary.cambridge.org/dictionary/english-chinese-simplified/'+path),
-    anchor('有道 ↗','https://dict.youdao.com/result?word='+path+'&lang=en'),div('grow'),manual);
-  if(lite) body.append(div('muted','按需查词 · ',anchor('Open Dictionary','https://opendictionary.dev/'),' · ',
+    anchor('有道 ↗','https://dict.youdao.com/result?word='+path+'&lang=en'));
+  if(lite || lang!=='zh' || forceOnline) body.append(div('muted','按需查词 · ',anchor('Open Dictionary','https://opendictionary.dev/'),' · ',
     anchor('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/')));
 }
 async function library(query='',filter='') {
   const body=page('生词本');
+  const {lang}=await preferences();
   const cards=(await allCards()).sort((a,b)=>b.created-a.created);
   if(currentPage!==body) return;
   const due=cards.filter(c=>c.due<=Date.now()).sort((a,b)=>a.due-b.due);
   const search=el('input');
-  search.type='search'; search.placeholder='搜索单词、释义或字幕'; search.value=query;
+  search.type='search'; search.placeholder='搜单词、释义、助记或字幕'; search.value=query;
   const select=posSelect(filter,true);
   const list=div('list');
   const practice=button('复习 '+due.length,()=>review(due),'primary');
@@ -207,15 +269,31 @@ async function library(query='',filter='') {
     catch { notify('导入未完成，请检查备份文件和空间'); }
     file.value='';
   };
+  const add=button('＋ 添加生词',()=>{
+    if(body.querySelector('.new-word')) return body.querySelector('.new-word input').focus();
+    const input=el('input');
+    input.placeholder='输入英文单词'; input.maxLength=60;
+    const run=button('查词',()=>{
+      const form=input.value.trim();
+      if(!/^[a-zA-Z’'-]+$/.test(form)) return notify('请输入一个英文单词');
+      return lookup({form,line:'',time:0,video:'',title:'手动查词'});
+    },'primary');
+    input.onkeydown=e=>{if(e.key==='Enter' && !e.isComposing) run.click();};
+    const row=div('bar new-word',input,run,button('取消',()=>row.remove(),'link'));
+    body.querySelector('.language').after(row);
+    input.focus();
+  },'link');
+  const controls=targetControl(lang);
+  controls.append(div('grow'),add);
   body.append(div('bar stats',div('grow',el('h2','',cards.length+' 个生词'),span('muted',due.length?'今天还有 '+due.length+' 个待复习':'暂无到期词条')),practice),
-    div('bar',search,select),list,div('foot',button('导出 CSV',()=>download(cards,true),'link'),
+    controls,div('bar',search,select),list,div('foot',button('导出 CSV',()=>download(cards,true),'link'),
       button('备份 JSON',()=>download(cards),'link'),button('导入备份',()=>file.click(),'link'),file));
   function reload() { return library(search.value,select.value); }
   function draw() {
     list.replaceChildren();
     const matches=cards.filter(c=>(!select.value||select.value===c.pos) &&
-      normalize([c.word,c.form,c.line,c.meaning].join(' ')).includes(normalize(search.value)));
-    if(!matches.length) list.append(div('hint',cards.length?'没有匹配的词条':'打开视频的 CC 英文字幕，点一个词，再点「＋ 收藏」。'));
+      normalize([c.word,c.form,c.line,c.meaning,c.note,languageName(c)].join(' ')).includes(normalize(search.value)));
+    if(!matches.length) list.append(div('hint',cards.length?'没有匹配的词条':'打开视频的 CC 英文字幕，点一个词，再点释义旁的「＋ 添加」。'));
     for(const [p,name] of Object.entries(POS)) {
       const group=matches.filter(c=>c.pos===p);
       if(!group.length) continue;
@@ -225,9 +303,10 @@ async function library(query='',filter='') {
       function more() {
         for(const c of group.slice(offset,offset+30)) {
           const info=el('details','card');
-          const summary=el('summary','',el('strong','',c.word),span('meaning',c.meaning||'暂无释义'));
+          const summary=el('summary','',el('strong','',c.word),span('lang-tag',languageName(c)),gloss('span','meaning',c.meaning||'暂无释义'));
           const edit=button('编辑',()=>{
-            if(!info.querySelector('.editor')) info.append(editor(c,reload,true));
+            if(!info.querySelector('.editor')) info.append(editor(c,reload));
+            info.querySelector('.memo').focus();
           },'link');
           const del=button('删除',async ()=>{
             if(del.textContent==='确认删除') { await removeCard(c); return reload(); }
@@ -235,7 +314,9 @@ async function library(query='',filter='') {
             setTimeout(()=>del.textContent='删除',3000);
           },'link danger');
           const meta=div('muted',c.title+' · '+c.source+' · '+(c.due<=Date.now()?'待复习':'下次 '+new Date(c.due).toLocaleDateString()));
-          info.append(summary,example(c),meta,div('bar tools',voice(c.word),replay(c),div('grow'),edit,del));
+          info.append(summary,example(c));
+          if(c.note) info.append(div('note','助记 · '+c.note));
+          info.append(meta,div('bar tools',voice(c.word),replay(c),div('grow'),edit,del));
           section.append(info);
         }
         offset+=30;
@@ -256,7 +337,7 @@ function review(queue,index=0) {
     return;
   }
   const p=el('progress'); p.max=queue.length; p.value=index;
-  body.append(div('bar',span('tag',POS[c.pos]),p,span('muted',(index+1)+' / '+queue.length)),example(c,true));
+  body.append(div('bar',span('tag',POS[c.pos]),span('muted',languageName(c)),p,span('muted',(index+1)+' / '+queue.length)),example(c,true));
   async function grade(known) {
     const latest=(await allCards()).find(item=>keyOf(item)===keyOf(c));
     if(latest) await put(reviewResult(latest,known));
@@ -264,7 +345,8 @@ function review(queue,index=0) {
   }
   const reveal=button('查看答案',()=>{
     reveal.remove();
-    body.append(div('bar',el('h2','',c.word),voice(c.word)),div('',c.meaning||'暂无释义'),example(c),replay(c),
+    if(c.note) body.append(div('note','助记 · '+c.note));
+    body.append(div('bar',el('h2','',c.word),voice(c.word)),gloss('div','',c.meaning||'暂无释义'),example(c),replay(c),
       div('bar',button('忘了 · 10 分钟',()=>grade(false),'grow'),
       button('记得 · '+intervals[c.stage]+' 天',()=>grade(true),'primary grow')));
   },'primary');

@@ -1,6 +1,20 @@
 const prefix = 'wordcue.1.';
-const keyOf = card => prefix + normalize(card.word) + ':' + card.pos;
+// Keep the original keys for 1.0 cards, including existing review schedules.
+const keyOf = card => prefix + normalize(card.word) + ':' + card.pos +
+  (card.lang && card.lang!=='zh' ? ':'+card.lang : '');
+const languageName = card => languages[card.lang || 'zh'];
 const ext = BUNDLE === 'extension', gm = BUNDLE === 'userscript';
+const settingsKey='wordcue.settings';
+async function preferences() {
+  const data=ext ? (await chrome.storage.local.get(settingsKey))[settingsKey] :
+    gm ? GM_getValue(settingsKey) : JSON.parse(localStorage.getItem(settingsKey));
+  return {lang:Object.hasOwn(languages,data?.lang)?data.lang:'zh'};
+}
+async function writePreferences(settings) {
+  if(ext) await chrome.storage.local.set({[settingsKey]:settings});
+  else if(gm) GM_setValue(settingsKey,settings);
+  else localStorage.setItem(settingsKey,JSON.stringify(settings));
+}
 async function allCards() {
   if (ext) {
     const entries = await chrome.storage.local.get(null);
@@ -36,8 +50,8 @@ function videoURL(card) {
 }
 function download(cards, csv=false) {
   const quote = v=>'"'+String(v).replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
-  const text = csv ? '\ufeff'+[['单词','词性','释义','音标','字幕原词','字幕原句','视频','时间','链接','来源'],
-    ...cards.map(c=>[c.word, POS[c.pos], c.meaning,c.phonetic,c.form,c.line,c.title,timeLabel(c.time),videoURL(c),c.source])]
+  const text = csv ? '\ufeff'+[['单词','词性','释义','音标','字幕原词','字幕原句','视频','时间','链接','来源','释义语言','助记'],
+    ...cards.map(c=>[c.word, POS[c.pos], c.meaning,c.phonetic,c.form,c.line,c.title,timeLabel(c.time),videoURL(c),c.source,languageName(c),c.note||''])]
     .map(row=>row.map(quote).join(',')).join('\r\n') : JSON.stringify({wordcue:1,cards},null,2);
   const a = document.createElement('a');
   a.download='WordCue-'+new Date().toISOString().slice(0,10)+(csv?'.csv':'.json');
@@ -54,6 +68,10 @@ function validateBackup(data) {
       fields[k]=c[k];
     }
     if(!Object.hasOwn(POS,c.pos)||!c.word.trim()||!/^[-\w]*$/.test(c.video)) throw Error();
+    if(c.lang!==undefined && (typeof c.lang!=='string'||!Object.hasOwn(languages,c.lang))) throw Error();
+    fields.lang=c.lang||'zh';
+    if(c.note!==undefined && (typeof c.note!=='string'||c.note.length>500)) throw Error();
+    fields.note=c.note||'';
     for(const k of ['time','created','due','stage']) {
       if(!Number.isFinite(c[k])||c[k]<0||c[k]>8e15) throw Error();
       fields[k]=c[k];

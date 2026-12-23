@@ -3,6 +3,10 @@ const POS = {n:'名词', v:'动词', adj:'形容词', adv:'副词', prep:'介词
 const EN = {noun:'n',verb:'v',adjective:'adj',adverb:'adv',preposition:'prep',pronoun:'pron',
   conjunction:'conj',determiner:'det',interjection:'int',exclamation:'int',numeral:'num'};
 const cache = new Map();
+const languages={zh:'简体中文', 'zh-Hant':'繁體中文',en:'英语',ja:'日语',ko:'韩语',fr:'法语',
+  de:'德语',es:'西班牙语',it:'意大利语',pt:'葡萄牙语',ru:'俄语',vi:'越南语',th:'泰语',
+  id:'印尼语',ar:'阿拉伯语',hi:'印地语'};
+const recent = new Map();
 const lite = PACK === null;
 const normalize = s => s.trim().replace(/[’‘]/g,"'").toLowerCase();
 const tokenPattern = /[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*/gu;
@@ -73,39 +77,49 @@ async function requestWord(word, translate=false) {
 async function onlineEntries(word) {
   const data=await requestWord(word);
   if (!Array.isArray(data)) return [];
-  return data.flatMap(e=>e.meanings.flatMap(m=>m.definitions.slice(0,2).map(d=>({
-    word, pos:EN[m.partOfSpeech]||'other', meaning:d.definition.slice(0,500),
-    phonetic:(e.phonetic||'').replace(/^\/|\/$/g,''), source:'Free Dictionary API'
-  })))).slice(0,12);
+  const groups=new Map();
+  for(const e of data) for(const m of e.meanings||[]) {
+    const pos=EN[m.partOfSpeech]||'other';
+    const defs=m.definitions.map(d=>d.definition).filter(Boolean).slice(0,2);
+    if(!defs.length || groups.has(pos)) continue;
+    groups.set(pos,{word,pos,meaning:defs.join(' / ').slice(0,500),
+      phonetic:(e.phonetic||'').replace(/^\/|\/$/g,''), source:'Free Dictionary API',lang:'en'});
+  }
+  return [...groups.values()];
 }
 
 // Store only selected meanings persistently. Recent lookups live in this tab.
-async function translations(word) {
+async function translations(word,lang) {
   const data=await requestWord(word,true);
+  const chinese=lang==='zh'||lang==='zh-Hant';
+  const separator=chinese?'，':lang==='ja'?'、':lang==='ar'?'، ':', ';
   const groups=new Map();
   for(const t of data?.translations||[]) {
-    if(!['cmn','zh'].includes(t.languageCode) || !t.translation) continue;
+    if(!(chinese?['cmn','zh'].includes(t.languageCode):t.languageCode===lang) || !t.translation) continue;
     const pos=EN[t.partOfSpeech]||'other';
-    const gloss=t.translation.split('/').at(-1).trim();
+    const gloss=(chinese?t.translation.split('/').at(lang==='zh'?-1:0):t.translation).trim();
+    if(!gloss) continue;
     if(!groups.has(pos)) groups.set(pos,new Set());
     if(groups.get(pos).size<8) groups.get(pos).add(gloss);
   }
-  return Array.from(groups,([pos,terms])=>({word,pos,phonetic:'',source:'Wiktionary',
-    meaning:Array.from(terms).join('，').slice(0,500)}));
+  return Array.from(groups,([pos,terms])=>({word,pos,lang,phonetic:'',source:'Wiktionary',
+    meaning:Array.from(terms).join(separator).slice(0,500)}));
 }
 
 const roots={went:'go',gone:'go',was:'be',were:'be',is:'be',are:'be',been:'be',took:'take',
   taken:'take',made:'make',ran:'run',running:'run',came:'come',saw:'see',seen:'see',did:'do',
   does:'do',had:'have',has:'have',said:'say',thought:'think',got:'get',kept:'keep',gave:'give'};
-async function lookupLite(word) {
-  if(Object.hasOwn(spoken,word)) return localEntries(word);
-  if(cache.has(word)) return cache.get(word).slice();
-  const base=Object.hasOwn(roots,word)?roots[word]:word;
-  let entries=await translations(base).catch(()=>[]);
+async function definitions(word,lang,forceOnline=false) {
+  if(!forceOnline && lang==='zh' && (!lite||Object.hasOwn(spoken,word))) return localEntries(word);
+  const key=lang+':'+word;
+  if(recent.has(key)) return recent.get(key).slice();
+  const lemma=lite ? null : (await findWord(word))?.[2];
+  const base=Object.hasOwn(roots,word)?roots[word]:lemma||word;
+  let entries=lang==='en' ? [] : await translations(base,lang).catch(()=>[]);
   if(!entries.length) entries=await onlineEntries(base).catch(()=>[]);
-  if(entries.length) {
-    if(cache.size>=100) cache.delete(cache.keys().next().value);
-    cache.set(word,entries);
+  if(entries.length && entries[0].lang===lang) {
+    if(recent.size>=100) recent.delete(recent.keys().next().value);
+    recent.set(key,entries);
   }
   return entries.slice();
 }
