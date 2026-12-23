@@ -1,68 +1,138 @@
-# WordCue · 字幕生词本
+<p align="center">
+  <img src="dist/WordCue/128.png" width="76" height="76" alt="">
+</p>
 
-看 YouTube 英文视频时，在原字幕上点词。可以先用浏览器打开 [体验与安装](dist/体验与安装.html)，里面有四句可点击的示例字幕。示例使用离线词库，展示的是本地交互，未连接 YouTube。
+<h1 align="center">WordCue</h1>
 
-![点击 YouTube 字幕中的 hermeneutic，右侧词卡显示原句、词性、释义和选填的助记栏](docs/images/youtube-lookup.png)
+<p align="center">
+  <strong>Click a word in YouTube captions. Review it in the sentence where you heard it.</strong>
+</p>
 
-## 只装一个版本
+<p align="center">
+  <strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-| 版本 | 油猴脚本 | Chrome / Edge 扩展 | 适用场景 |
+<p align="center">
+  <a href="https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue-Lite.user.js"><strong>Install for Tampermonkey</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue-Lite-Chrome-Edge.zip"><strong>Download for Chrome or Edge</strong></a>
+  &nbsp; · &nbsp;
+  <a href="#install">Setup guide</a>
+</p>
+
+![An English YouTube caption with “hermeneutic” selected. WordCue shows its meaning, part of speech and original sentence beside the video.](docs/images/youtube-lookup.png)
+
+WordCue pauses the video while you look up an English word. Choose the meaning that fits, add an optional memory note, and save the caption with its timestamp. When you review the word, you can jump back to the speaker’s voice.
+
+**16 definition language options** · **Local vocabulary storage** · **No WordCue account or API key**
+
+## Install
+
+The links above install **Lite**. Pick one edition and one installation method. The interface is in Chinese, so this guide includes the labels you’ll see on screen.
+
+| Edition | Dictionary | Tampermonkey | Chrome / Edge |
 | --- | --- | --- | --- |
-| Lite 轻量版 | [安装轻量版 · 38 KB](https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue-Lite.user.js) | [ZIP 约 23 KB](dist/WordCue-Lite-Chrome-Edge.zip) | 按需查在线词典，免注册、免填密钥 |
-| 离线版 | [安装离线版 · 2 MB](https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue.user.js) | [ZIP 约 1.6 MB](dist/WordCue-Chrome-Edge.zip) | 网络不稳定或希望优先离线查词，内置约 5 万个英汉词条 |
+| **Lite** | Online lookup in your chosen language | [Install · 38 KB](https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue-Lite.user.js) | [ZIP · 23 KB](https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue-Lite-Chrome-Edge.zip) |
+| **Offline** | About 50,000 English entries with Simplified Chinese definitions. Other languages use online lookup. | [Install · 2 MB](https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue.user.js) | [ZIP · 1.6 MB](https://raw.githubusercontent.com/Horoaw/WordCue/main/dist/WordCue-Chrome-Edge.zip) |
 
-- **Chrome / Edge**　打开 `chrome://extensions` 或 `edge://extensions`，开启开发者模式，选择「加载已解压的扩展程序」。直接选 `dist/WordCue-Lite` 或 `dist/WordCue`，也可以解压对应 ZIP 后选择包含 manifest.json 的目录。加载后请保留该目录。
-- **油猴**　先安装 [Tampermonkey](https://www.tampermonkey.net/)，按浏览器提示开启「允许用户脚本」。点击上表中的脚本链接，在油猴确认页点击「安装」。如果只看到源码，可将文件保存为 `.user.js`，再打开油猴管理面板 → 实用工具 → 从文件导入。
-- 安装后刷新已打开的 YouTube 标签页。若切换版本，先在生词本备份 JSON，再停用旧版并导入备份。
+**Tampermonkey** — Install [Tampermonkey](https://www.tampermonkey.net/), allow user scripts if prompted, then follow an **Install** link above. Confirm in Tampermonkey and reload YouTube. If you see source code, save it as a `.user.js` file and import it from **Dashboard → Utilities**.
 
-## 用原句学词
+**Chrome or Edge** — Extract the ZIP. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, then choose **Load unpacked**. Select the folder containing `manifest.json`. Keep that folder in place and reload YouTube.
 
-1. 在桌面浏览器打开 YouTube，开启 CC，选择英文字幕。鼠标移到词上会出现下划线。按住 Alt 可暂时跳过点词事件，方便操作原播放器。
-2. 点击英文单词暂停播放，在「目标语言」选释义语言。选择会自动记住。词典自动提供词性和释义，你只需在合适的义项旁点「＋ 添加」。仅查词不会收藏。若想记下联想，可先写「助记」，或稍后在生词本里编辑。已存词也可以填入新助记后点「追加助记」。
-3. 可点「听发音」调用系统语音，点「英文详解」或打开牛津、剑桥、有道核对。Esc 关闭面板，若由插件暂停则恢复播放。
-4. 点击右下角「生词本」或按 Alt + W。点「添加生词」可直接输入英文单词查词。支持按单词、字幕、语言、助记和释义搜索，按词性筛选。展开词条即可编辑、删除、回看。回看从记录时间前 3 秒开始，在其他视频上会打开新标签页。
+**Try it first** — Download the [standalone demo](dist/体验与安装.html) using GitHub’s download button and open the HTML file locally. It includes four clickable sample captions and a separate practice notebook.
 
-   ![生词本按名词和形容词分组显示 innovations 和 hermeneutic，顶部提供搜索、筛选和复习入口](docs/images/vocabulary-book.png)
+## Save your first word
 
-5. 新词立即可复习。先看挖空原句，再揭晓答案。选择「忘了」会在 10 分钟后到期并重置阶段，连续选择「记得」按 1、3、7、14、30、60 天安排，下次打开生词本时刷新到期数。
-6. CSV 和 JSON 均包含语言与助记。JSON 备份还保留复习进度，导入时按单词、词性和释义语言跳过已有项。旧版未标语言的卡片默认归入简体中文。文件包含视频标题、助记和字幕片段，分享前请检查。
+1. **Turn on English captions.** Open a YouTube video on desktop and enable **CC**. Click a word in the captions or in a supported transcript.
+2. **Choose a language.** The **目标语言** menu changes the definition language and remembers your choice. Use **听发音** to hear the word.
+3. **Choose the meaning.** For *watch*, you might want the verb in “watch the sky” or the noun in “check your watch.” Enter a memory note in **助记** if you like, then click **＋ 添加** beside the right entry. Looking up a word alone never saves it.
+4. **Keep watching.** Press <kbd>Esc</kbd> to close the panel. Playback resumes if WordCue paused it. Hold <kbd>Alt</kbd> while clicking to use the player’s usual controls.
 
-支持简体中文、繁體中文、英语、日语、韩语、法语、德语、西班牙语、意大利语、葡萄牙语、俄语、越南语、泰语、印尼语、阿拉伯语和印地语。目标语言控制新查词的释义，不会翻译已保存的卡片。复习时揭晓答案后才显示助记。
+<details>
+<summary><strong>Supported definition languages and lookup limits</strong></summary>
 
-## 数据和限制
+English, Simplified Chinese, Traditional Chinese, Japanese, Korean, French, German, Spanish, Italian, Portuguese, Russian, Vietnamese, Thai, Indonesian, Arabic and Hindi.
 
-- 油猴使用脚本管理器的 GM 存储，扩展使用 chrome.storage.local，体验页使用浏览器 localStorage。三者之间不会自动同步。清除数据、卸载前请先导出 JSON。
-- 轻量版使用 [Open Dictionary API](https://opendictionary.dev/docs/) 读取目标语言译词。缺少译词时会尝试 [Free Dictionary API](https://dictionaryapi.dev/) 的英文释义，并标明实际语言。查询结果最多在当前页面内存中保留 100 个，刷新后清空。词典请求只传所选词或对应原形，不带助记、整句、生词本和视频链接。第三方服务会收到常规网络请求信息。
-- 离线版的简体中文默认使用本地词库。切换到其他目标语言或点击「联网查词」会调用在线词典。升级时可能需要允许访问 api.opendictionary.dev。
-- 离线版使用 [ECDICT](https://github.com/skywind3000/ECDICT) 子集，附 [MIT 许可](data/LICENSE-ECDICT)。离线查询不调用词典网络接口。两版主动选择「英文详解」会访问 Free Dictionary API，词典外链会在新标签打开，系统朗读是否联网取决于所选语音服务。
-- 在线内容取自 [Wiktionary](https://en.wiktionary.org/) 贡献者，遵循 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。Open Dictionary 通过 Wiktextract 和 kaikki.org 提供数据。插件按词性筛选、合并及截短释义。可通过词卡的来源链接核对原条目，转载相应内容时请保留署名和相同许可。
-- 牛津按钮打开 Oxford Learner’s Dictionaries。未接入需要 App ID 和 App Key 的 [Oxford Dictionaries API](https://developer.oxforddictionaries.com/documentation/getting_started)。
-- 需要网页播放器显示可读取的字幕文本。也支持部分 YouTube 文字稿布局。画面中烧录的字幕、没有 CC 的视频、浏览器原生视频全屏和 YouTube 手机 App 不保证可用。视频字幕取当前可见片段，时间是点击时的播放进度或文字稿行时间。词典按词形返回候选义项，不会自动判断上下文。
+The source captions stay in English. Changing the language leaves saved cards intact. When a translation is missing, WordCue tries an English definition and labels it accordingly. **英文详解** requests an English definition. The Oxford, Cambridge and Youdao links open their dictionary websites.
 
-## 开发
+WordCue reads selectable text from the YouTube web player. It cannot read subtitles embedded in video pixels. The native YouTube app, native video fullscreen and some transcript layouts may not work.
 
-发行文件已构建，使用时无需安装开发工具。构建需 Python 3.10+ 和 Pillow。在项目目录执行以下命令。
+</details>
+
+## Review in context
+
+<table>
+<tr>
+<td width="61%" valign="top">
+<p>Press <kbd>Alt</kbd> + <kbd>W</kbd> or click <strong>生词本</strong> to open your notebook. Search by word, caption, definition, language or note. Filter by part of speech.</p>
+<p><strong>Recall the missing word.</strong> Click <strong>复习</strong> to see a caption with a blank. Choose <strong>查看答案</strong> to reveal the word, its meaning and your memory note.</p>
+<p><strong>Hear it again.</strong> Open a saved entry and click <strong>回看</strong>. Playback starts three seconds before the saved timestamp.</p>
+<p><strong>Pick the next review.</strong> Choose <strong>忘了</strong> to try again in 10 minutes. Each <strong>记得</strong> moves the next review out to 1, 3, 7, 14, 30 or 60 days.</p>
+</td>
+<td width="39%" align="center">
+<img src="docs/images/vocabulary-book.png" width="300" alt="WordCue notebook with a noun and an adjective grouped separately and two cards due for review">
+</td>
+</tr>
+</table>
+
+You can also use **＋ 添加生词** to look up a word you type. To add a note later, open the card and choose **编辑**, or look up the word again, enter a note and click **追加助记**.
+
+## Keep your vocabulary
+
+- **Back up or switch editions.** Use **备份 JSON** before uninstalling or clearing browser data. Choose **导入备份** in the new installation to restore notes and review progress. Imports skip matching combinations of word, part of speech and definition language. Older cards without a language default to Simplified Chinese.
+- **Use a spreadsheet.** Choose **导出 CSV**. Exports can contain notes, video titles, links and caption excerpts. Check the file before sharing it.
+
+<details>
+<summary><strong>Storage, network requests and dictionary credits</strong></summary>
+
+The userscript uses Tampermonkey storage, the extension uses `chrome.storage.local`, and the demo uses `localStorage`. Each keeps its own copy. There is no automatic sync.
+
+Online dictionary requests send the selected word or its base form. Captions, notes, notebook contents and video URLs stay out of those requests. Services receive ordinary connection metadata. WordCue caches up to 100 recent lookup results in page memory. Pronunciation uses your browser’s speech service, which may require a connection.
+
+- [Open Dictionary API](https://opendictionary.dev/docs/) provides translations. [Free Dictionary API](https://dictionaryapi.dev/) supplies English definitions.
+- Online entries draw on [Wiktionary contributors](https://en.wiktionary.org/) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Open Dictionary uses Wiktextract and [kaikki.org](https://kaikki.org/). WordCue groups, shortens and filters entries by part of speech. Retain attribution and the same license when redistributing adapted entries.
+- The Offline edition includes a subset of [ECDICT](https://github.com/skywind3000/ECDICT) under its [MIT license](data/LICENSE-ECDICT). Simplified Chinese lookups run locally unless you select **联网查词** or **英文详解**.
+
+</details>
+
+<details>
+<summary><strong>Build and test WordCue</strong></summary>
+
+The files in [dist](dist/) are ready to install. To rebuild, use Python 3.10+ with Pillow from the repository root.
 
 ```sh
+# Lite only
 python3 -B build.py --lite
-# 同时重建两版和体验页，默认复用已打包的词库
+
+# Both editions and the demo, reusing the bundled dictionary
 python3 -B build.py
-# 只在更新词库或缺少已打包词库时下载原始 CSV
+```
+
+To refresh the dictionary or replace a missing bundle, download the source CSV first.
+
+```sh
 curl -fL https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv -o data/ecdict.csv
 python3 -B build.py
 ```
 
-本次构建的 CSV SHA-256 为 `d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc`。上游 master 可能会变化。
+The original CSV had SHA-256 `d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc`. Upstream `master` may change.
 
-浏览器测试需 Node.js、Playwright、Chrome 及 Playwright 的 Chromium 测试版。可通过 CHROME 环境变量覆盖浏览器路径。
+Browser tests use Node.js, Playwright, Chrome and Playwright’s Chromium build. Set `CHROME` to override the browser executable.
 
 ```sh
+# Demo and userscript with simulated Tampermonkey APIs
 node tests/browser.cjs
 node tests/browser.cjs --lite
+
+# Unpacked extensions on a caption fixture. Lite queries live dictionaries.
 node tests/browser.cjs --ext
 node tests/browser.cjs --ext --lite
+
+# Live YouTube transcript and player checks
 node tests/browser.cjs --ext --lite --live --transcript
 node tests/browser.cjs --ext --live
 ```
 
-前两项用模拟 GM 接口测试脚本。扩展测试加载真实解压目录，默认使用模拟字幕页面。轻量扩展测试会查询公开词典。倒数第二项在真实 YouTube 文字稿中点词收藏并检查时间戳。最后一项需 YouTube 可播放且字幕可用。
+</details>
+
+<p align="center"><a href="#wordcue">Back to top</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a></p>
